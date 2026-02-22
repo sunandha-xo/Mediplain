@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="theme-color" content="#0a1628"/>
+<title>MediPlain 💊</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a1628; --surface: #111d35; --surface2: #172240;
+    --accent: #00e5a0; --accent2: #00b8ff; --danger: #ff5f6d;
+    --text: #e8f0fe; --muted: #7a90b8; --border: rgba(255,255,255,0.08);
+    --radius: 20px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; top: -200px; left: -200px; width: 600px; height: 600px; background: radial-gradient(circle, rgba(0,229,160,0.06) 0%, transparent 70%); pointer-events: none; z-index: 0; }
+  body::after { content: ''; position: fixed; bottom: -200px; right: -200px; width: 500px; height: 500px; background: radial-gradient(circle, rgba(0,184,255,0.06) 0%, transparent 70%); pointer-events: none; z-index: 0; }
+  .app { max-width: 480px; margin: 0 auto; padding: 24px 16px 100px; position: relative; z-index: 1; }
+  header { text-align: center; padding: 32px 0 28px; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .logo-icon { width: 44px; height: 44px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 4px 20px rgba(0,229,160,0.3); }
+  h1 { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .tagline { font-size: 14px; color: var(--muted); font-weight: 300; letter-spacing: 0.3px; }
+  .input-methods { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .method-btn { background: var(--surface); border: 2px solid var(--border); border-radius: 16px; padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s ease; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; }
+  .method-btn .icon { font-size: 22px; }
+  .method-btn.active { border-color: var(--accent); background: rgba(0,229,160,0.08); color: var(--accent); }
+  .method-btn:hover { transform: translateY(-2px); }
+  .panel { display: none; animation: fadeIn 0.3s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .input-wrap { position: relative; margin-bottom: 16px; }
+  .medicine-input { width: 100%; background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); padding: 18px 20px; font-size: 16px; font-family: 'DM Sans', sans-serif; color: var(--text); outline: none; transition: border-color 0.2s; }
+  .medicine-input:focus { border-color: var(--accent); }
+  .medicine-input::placeholder { color: var(--muted); }
+  #canvas { display: none; }
+  #preview-img { width: 100%; border-radius: calc(var(--radius) - 2px); display: none; margin-bottom: 12px; }
+  .voice-wrap { background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); padding: 32px 20px; text-align: center; margin-bottom: 16px; }
+  .mic-btn { width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 32px; margin: 0 auto 16px; box-shadow: 0 4px 24px rgba(0,229,160,0.35); transition: all 0.2s ease; }
+  .mic-btn.listening { animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(0,229,160,0.5); } 70% { box-shadow: 0 0 0 20px rgba(0,229,160,0); } 100% { box-shadow: 0 0 0 0 rgba(0,229,160,0); } }
+  .voice-status { font-size: 14px; color: var(--muted); min-height: 20px; }
+  .voice-status.active { color: var(--accent); }
+  #transcript-display { margin-top: 12px; font-size: 16px; font-weight: 500; color: var(--text); min-height: 24px; }
+  .btn { width: 100%; padding: 18px; border-radius: var(--radius); border: none; font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.2s ease; letter-spacing: 0.5px; }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #0a1628; }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,229,160,0.3); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .result-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-top: 20px; display: none; animation: fadeIn 0.4s ease; }
+  .result-card.visible { display: block; }
+  .result-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .result-header .pill { background: rgba(0,229,160,0.15); color: var(--accent); font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 20px; font-family: 'Syne', sans-serif; }
+  .medicine-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; flex: 1; }
+  .section { margin-bottom: 16px; padding: 16px; background: var(--surface2); border-radius: 14px; border-left: 3px solid transparent; }
+  .section.uses { border-left-color: var(--accent); }
+  .section.side-effects { border-left-color: #ffbe3d; }
+  .section.dosage { border-left-color: var(--accent2); }
+  .section.avoid { border-left-color: var(--danger); }
+  .section.doctor { border-left-color: #c084fc; }
+  .section-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; opacity: 0.8; }
+  .section-body { font-size: 14px; line-height: 1.7; color: var(--text); opacity: 0.9; }
+  .disclaimer { margin-top: 16px; padding: 12px 16px; background: rgba(255,95,109,0.08); border: 1px solid rgba(255,95,109,0.2); border-radius: 12px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .loading { display: none; text-align: center; padding: 32px; margin-top: 20px; }
+  .loading.visible { display: block; }
+  .spinner { width: 44px; height: 44px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading p { color: var(--muted); font-size: 14px; }
+  .detected-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(0,229,160,0.12); border: 1px solid rgba(0,229,160,0.3); color: var(--accent); font-size: 13px; padding: 8px 14px; border-radius: 10px; margin-bottom: 14px; font-weight: 500; }
+  .upload-label { display: block; background: var(--surface); border: 2px dashed rgba(0,229,160,0.3); border-radius: var(--radius); padding: 32px 20px; text-align: center; cursor: pointer; margin-bottom: 16px; transition: all 0.2s; }
+  .upload-label:hover { border-color: var(--accent); background: rgba(0,229,160,0.04); }
+  .upload-label .up-icon { font-size: 40px; margin-bottom: 10px; }
+  .upload-label p { font-size: 14px; color: var(--muted); }
+  .upload-label strong { color: var(--accent); }
+  #file-input { display: none; }
+  .ocr-status { font-size: 13px; color: var(--muted); text-align: center; margin-bottom: 10px; min-height: 20px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">💊</div>
+      <h1>MediPlain</h1>
+    </div>
+    <p class="tagline">Understand your medicine in plain language</p>
+  </header>
+
+  <div class="input-methods">
+    <button class="method-btn active" onclick="switchMethod('type')" id="btn-type">
+      <span class="icon">⌨️</span> Type
+    </button>
+    <button class="method-btn" onclick="switchMethod('camera')" id="btn-camera">
+      <span class="icon">📷</span> Camera
+    </button>
+    <button class="method-btn" onclick="switchMethod('voice')" id="btn-voice">
+      <span class="icon">🎤</span> Speak
+    </button>
+  </div>
+
+  <!-- Type Panel -->
+  <div class="panel active" id="panel-type">
+    <div class="input-wrap">
+      <input class="medicine-input" id="text-input" type="text"
+        placeholder="e.g. Paracetamol, Metformin, Ibuprofen"
+        autocomplete="off" autocorrect="off" spellcheck="false"/>
+    </div>
+  </div>
+
+  <!-- Camera Panel -->
+
+<div class="panel" id="panel-camera">
+  <!-- Direct camera capture button -->
+  <label class="upload-label" for="file-input" id="camera-label">
+    <div class="up-icon">📷</div>
+    <p>Tap to <strong>open camera</strong><br>and capture medicine label</p>
+  </label>
+  <!-- capture="environment" forces rear camera directly on mobile -->
+  <input type="file" id="file-input" accept="image/*" capture="environment"/>
+  <canvas id="canvas"></canvas>
+  <img id="preview-img" alt="Medicine photo"/>
+  <div class="ocr-status" id="ocr-status"></div>
+
+  <!-- Retake button shown after capture -->
+  <button class="btn btn-secondary" id="retake-btn" 
+    style="display:none; margin-bottom:12px;" 
+    onclick="retakePhoto()">
+    🔄 Retake Photo
+  </button>
+</div>
+
+  <!-- Voice Panel -->
+  <div class="panel" id="panel-voice">
+    <div class="voice-wrap">
+      <button class="mic-btn" id="mic-btn" onclick="toggleListening()">🎤</button>
+      <div class="voice-status" id="voice-status">Tap mic to speak medicine name</div>
+      <div id="transcript-display"></div>
+    </div>
+  </div>
+
+  <!-- Detected Badge -->
+  <div id="detected-badge" style="display:none">
+    <div class="detected-badge">✅ <span id="detected-name"></span></div>
+  </div>
+
+  <!-- Explain Button -->
+  <button class="btn btn-primary" id="explain-btn" onclick="explainMedicine()">
+    💡 Explain this Medicine
+  </button>
+
+  <!-- Loading -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p>Looking up medicine info...</p>
+  </div>
+
+  <!-- Result -->
+  <div class="result-card" id="result-card">
+    <div class="result-header">
+      <div class="medicine-title" id="result-title"></div>
+      <div class="pill">AI Explained</div>
+    </div>
+    <div id="result-sections"></div>
+    <div class="disclaimer">
+      ⚠️ <strong>Disclaimer:</strong> MediPlain is for informational purposes only and is not a substitute for professional medical advice. Always consult a qualified doctor or pharmacist.
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.1.1/tesseract.min.js"></script>
+<script>
+  // ─── Config ───────────────────────────────────────────
+  // Local: 'http://localhost:5000'
+  // After deploying to Render, replace with your Render URL:
+  // const BACKEND_URL = 'https://mediplain-api.onrender.com';
+  const BACKEND_URL = 'http://localhost:5000';
+
+  // ─── State ────────────────────────────────────────────
+  let currentMethod = 'type';
+  let medicineName = '';
+  let recognition = null;
+  let isListening = false;
+
+  // ─── Switch Input Method ──────────────────────────────
+  function switchMethod(method) {
+    currentMethod = method;
+    document.querySelectorAll('.method-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('btn-' + method).classList.add('active');
+    document.getElementById('panel-' + method).classList.add('active');
+    clearDetected();
+  }
+
+  function clearDetected() {
+    document.getElementById('detected-badge').style.display = 'none';
+    document.getElementById('result-card').classList.remove('visible');
+    document.getElementById('loading').classList.remove('visible');
+  }
+
+  function showDetected(name) {
+    medicineName = name;
+    document.getElementById('detected-name').textContent = name;
+    document.getElementById('detected-badge').style.display = 'block';
+  }
+
+  // ─── Camera / File Upload ─────────────────────────────
+  document.getElementById('file-input').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const img = document.getElementById('preview-img');
+    img.src = URL.createObjectURL(file);
+    img.style.display = 'block';
+    document.getElementById('file-input').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const img = document.getElementById('preview-img');
+    img.src = URL.createObjectURL(file);
+    img.style.display = 'block';
+    document.getElementById('camera-label').style.display = 'none';      // ← add this
+    document.getElementById('retake-btn').style.display = 'block';        // ← add this
+    document.querySelector('.upload-label').style.display = 'none';
+
+    const status = document.getElementById('ocr-status');
+    status.textContent = '🔍 Reading medicine label...';
+
+    try {
+      const result = await Tesseract.recognize(file, 'eng', {
+        logger: m => {
+          if (m.status === 'recognizing text') {
+            status.textContent = `🔍 Reading... ${Math.round(m.progress * 100)}%`;
+          }
+        }
+      });
+
+      const lines = result.data.text.trim().split('\n').filter(l => l.trim().length > 2);
+      if (lines.length > 0) {
+        const detected = lines.join(' ').trim();
+        status.textContent = '✅ Detected! Analysing now...';
+        showDetected(detected);
+        await explainMedicine();
+      } else {
+        status.textContent = "⚠️ Couldn't read text clearly. Try typing instead.";
+      }
+    } catch(err) {
+      status.textContent = '❌ OCR failed. Please type the name manually.';
+    }
+  });
+    document.querySelector('.upload-label').style.display = 'none';
+
+    const status = document.getElementById('ocr-status');
+    status.textContent = '🔍 Reading medicine label...';
+
+    try {
+      const result = await Tesseract.recognize(file, 'eng', {
+        logger: m => {
+          if (m.status === 'recognizing text') {
+            status.textContent = `🔍 Reading... ${Math.round(m.progress * 100)}%`;
+          }
+        }
+      });
+
+      const lines = result.data.text.trim().split('\n').filter(l => l.trim().length > 2);
+      if (lines.length > 0) {
+        const detected = lines[0].trim();
+        status.textContent = '✅ Detected! Analysing now...';
+        showDetected(detected);
+        await explainMedicine();
+      } else {
+        status.textContent = "⚠️ Couldn't read text clearly. Try typing instead.";
+      }
+    } catch(err) {
+      status.textContent = '❌ OCR failed. Please type the name manually.';
+    }
+  });
+
+  // ─── Voice Recognition ────────────────────────────────
+  function setupSpeech() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      document.getElementById('voice-status').textContent = '❌ Speech not supported. Use Chrome.';
+      return null;
+    }
+    const rec = new SpeechRecognition();
+    rec.lang = 'en-IN';
+    rec.continuous = false;
+    rec.interimResults = true;
+
+    rec.onstart = () => {
+      document.getElementById('voice-status').textContent = '🔴 Listening...';
+      document.getElementById('voice-status').classList.add('active');
+      document.getElementById('mic-btn').classList.add('listening');
+    };
+
+    rec.onresult = (e) => {
+      const transcript = Array.from(e.results).map(r => r[0].transcript).join('');
+      document.getElementById('transcript-display').textContent = transcript;
+      if (e.results[e.results.length - 1].isFinal) {
+        showDetected(transcript.trim());
+        setTimeout(() => explainMedicine(), 500);
+      }
+    };
+
+    rec.onend = () => {
+      isListening = false;
+      document.getElementById('voice-status').textContent = 'Tap mic to speak medicine name';
+      document.getElementById('voice-status').classList.remove('active');
+      document.getElementById('mic-btn').classList.remove('listening');
+    };
+
+    rec.onerror = (e) => {
+      document.getElementById('voice-status').textContent = '❌ Error: ' + e.error;
+      isListening = false;
+      document.getElementById('mic-btn').classList.remove('listening');
+    };
+
+    return rec;
+  }
+
+  function toggleListening() {
+    if (!recognition) recognition = setupSpeech();
+    if (!recognition) return;
+    if (isListening) {
+      recognition.stop();
+      isListening = false;
+    } else {
+      recognition.start();
+      isListening = true;
+    }
+  }
+
+  // ─── Get Medicine Name ────────────────────────────────
+  function getMedicineName() {
+    if (currentMethod === 'type') {
+      return document.getElementById('text-input').value.trim();
+    }
+    return medicineName.trim();
+  }
+
+  // ─── Explain Medicine (calls Flask backend) ───────────
+  async function explainMedicine() {
+    const name = getMedicineName();
+    if (!name) {
+      alert('Please enter, capture, or speak a medicine name first!');
+      return;
+    }
+
+    document.getElementById('loading').classList.add('visible');
+    document.getElementById('result-card').classList.remove('visible');
+    document.getElementById('explain-btn').disabled = true;
+
+    try {
+      const response = await fetch(`${BACKEND_URL}/explain`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ medicine: name })
+      });
+
+      const info = await response.json();
+
+      if (info.error) throw new Error(info.error);
+
+      displayResult(info);
+
+    } catch(err) {
+      document.getElementById('loading').classList.remove('visible');
+      alert('Something went wrong: ' + err.message);
+      console.error(err);
+    }
+
+    document.getElementById('explain-btn').disabled = false;
+  }
+
+  // ─── Display Result ───────────────────────────────────
+  function displayResult(info) {
+    document.getElementById('loading').classList.remove('visible');
+    document.getElementById('result-title').textContent = info.name || getMedicineName();
+
+    const sections = [
+      { cls: 'uses',         emoji: '🔵', label: "What it's used for",  text: info.uses },
+      { cls: 'side-effects', emoji: '⚠️',  label: 'Common Side Effects', text: info.sideEffects },
+      { cls: 'dosage',       emoji: '💊', label: 'Typical Dosage',       text: info.dosage },
+      { cls: 'avoid',        emoji: '🚫', label: 'What to Avoid',        text: info.avoid },
+      { cls: 'doctor',       emoji: '🏥', label: 'When to See a Doctor', text: info.doctor },
+    ];
+
+    document.getElementById('result-sections').innerHTML = sections.map(s => `
+      <div class="section ${s.cls}">
+        <div class="section-title">${s.emoji} ${s.label}</div>
+        <div class="section-body">${s.text || 'No information available.'}</div>
+      </div>
+    `).join('');
+
+    document.getElementById('result-card').classList.add('visible');
+    document.getElementById('result-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+</script>
+</body>
+</html>
