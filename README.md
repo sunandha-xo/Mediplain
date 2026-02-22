@@ -59,5 +59,5 @@ for professional medical advice. Always consult a qualified doctor
 or pharmacist.
 
 ## 👨‍💻 Built at CraterHacks 2026
-Built in 24 hours at CraterHacks — an open-ended hackathon for 
+Built for CraterHacks — an open-ended hackathon for 
 ambitious builders.
